@@ -102,6 +102,52 @@ const ARRD_R = [
   ['wx', '天候', '天候の影響により', 'Due to the weather'],
   ['swap', 'SWAP(時間制限の措置)', (v, x) => `悪天候のため${x.d.ja}へのフライトに時間制限の措置が講じられており`, (v, x) => `Due to flow restrictions on flights arriving at ${x.d.en} caused by bad weather`],
 ];
+// 上空で揺れのため機内サービスを制限・中断するとき(ハンドブックに文例なし)。
+// 理由の言い方は機長の文「本日は悪天(台風等)の影響で航行中(上昇降下中)断続的に揺れが予想されているため」。
+// 「航行中、断続的に」と読点を入れ(「航行中断」と読めないように)、後ろの「安全確保のため」は「ため」が重なるので外している。
+// サービスの文は出発前の事前案内(svcAdvance)・到着後のお詫び(svcLimited)の言い回しにそろえた追加。ベルト着用のお願いの後(svc の段)に入る
+// 天候 [key, ラベル, 日本語, 英語]
+const SVCAIR_W = [
+  ['wx', '悪天候', '悪天候', 'bad weather'],
+  ['typhoon', '台風', '台風', 'the typhoon'],
+  ['front', '低気圧・前線', '低気圧や前線', 'a low-pressure system and a front'],
+  ['unstable', '気流が不安定', '不安定な気流', 'unstable air'],
+  ['other', 'その他(手入力)', v => or(v.whyJa, '理由'), v => or(v.whyEn, 'reason')],
+];
+// 揺れる場面 [key, ラベル, 日本語, 英語]
+const SVCAIR_P = [
+  ['cruise', '航行中', '航行中', 'en route'],
+  ['climb', '上昇・降下中', '上昇・降下中', 'during our climb and descent'],
+  ['both', '両方', '航行中および上昇・降下中', 'both en route and during our climb and descent'],
+];
+// 機内サービス [key, ラベル, 日本語, 英語]。中断・中止は機長の文、ほかは追加(点線)
+const SVCAIR_R = [
+  ['cold', '冷たいもののみ', FX('機内サービスは冷たいお飲み物のみとさせていただきます。'), 'our in-flight service will be limited to cold beverages only for your safety.'],
+  ['none', 'サービスなし', FX('機内サービスを控えさせていただきます。'), 'we will not be providing in-flight service for your safety.'],
+  ['stop', '中断・中止', '機内サービスを中断、また揺れの状況によっては、そのまま中止させていただく場合がございます。', 'for your safety, we may need to suspend our in-flight service or, depending on the turbulence, discontinue it altogether.'],
+];
+SITS.push({
+  id: 'svcInflight', sec: 'svc', t: ['air'], g: '揺れ', label: '機内サービスの制限・中断(揺れ)', src: 'いつもの文例(理由)',
+  defaults: { w: 'wx', ph: 'cruise', svc: 'cold' },
+  fields: [
+    { k: 'w', t: 'seg', label: '理由', opts: optsOf(SVCAIR_W) },
+    { k: 'why', t: 'text2', label: '理由(手入力)', ph: ['例:寒冷前線', 'e.g. a cold front'], show: v => v.w === 'other' },
+    { k: 'ph', t: 'seg', label: '揺れが予想される場面', opts: optsOf(SVCAIR_P) },
+    { k: 'svc', t: 'seg', label: '機内サービス', opts: optsOf(SVCAIR_R) },
+  ],
+  notes: ['理由の言い方はいつもの文例、サービスの文は追加です(点線)。サービスの内容は、客室乗務員と確認してください。'],
+  build(v) {
+    const w = opt(SVCAIR_W, v.w), p = opt(SVCAIR_P, v.ph), r = opt(SVCAIR_R, v.svc), pj = f => (typeof f === 'function' ? f(v) : f);
+    // 理由の言い方は機長の文(悪天候・台風以外の天候と手入力は言い換え)、サービスの文は追加
+    const wj = ['wx', 'typhoon'].includes(w[0]) ? w[2] : FX(pj(w[2]), '(いつもの文例の「悪天」「台風」を言い換え)');
+    return {
+      ja: [J(`本日は${wj}の影響で、${p[2]}、断続的に揺れが予想されているため、`, r[2])],
+      en: [FX(`Due to ${pj(w[3])}, we expect intermittent turbulence ${p[3]} today, so ${r[3]}`)],
+      close: [{ g: 'understand', ja: FX('ご不便をおかけいたしますが、安全運航へのご理解とご協力をお願いいたします。'), en: FX('We apologize for the inconvenience and appreciate your understanding and cooperation with our safe operation.') }],
+    };
+  },
+});
+
 SITS.push({
   id: 'arrDelay', sec: 'delay', t: ['air'], g: '遅れ・待機', label: '到着の遅れ', src: '文例なし(作成)',
   defaults: { r: 'dep' },

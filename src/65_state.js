@@ -31,6 +31,10 @@ const sit = id => SITS.find(s => s.id === id);
 if (S.v.boarding && S.v.boarding.prep === undefined && S.v.boarding.ready === false) S.v.boarding.prep = '';
 // 前の版の降機中の搭乗御礼の「到着遅れのお詫びを入れる」(late)を、新しい項目(arrv)に引き継ぐ
 if (S.v.deplaneThanks && S.v.deplaneThanks.arrv === undefined && S.v.deplaneThanks.late) S.v.deplaneThanks.arrv = 'late';
+// 機内サービスの制限・中断の選択肢を3つにまとめたので、なくなった選択肢(一時中断・再開)は「中断・中止」に
+if (S.v.svcInflight && ['pause', 'resume'].includes(S.v.svcInflight.svc)) S.v.svcInflight.svc = 'stop';
+if (S.v.svcInflight && ['now', 'ahead'].includes(S.v.svcInflight.cause)) delete S.v.svcInflight.cause;
+if (S.v.svcInflight && ['wind', 'cb'].includes(S.v.svcInflight.w)) S.v.svcInflight.w = 'unstable';   // なくした選択肢(強い風・積乱雲)
 function vals(id) {
   if (!S.v[id]) S.v[id] = JSON.parse(JSON.stringify(sit(id).defaults || {}));
   return S.v[id];

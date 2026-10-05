@@ -329,7 +329,7 @@ const KEYWORDS = {
   turb: 'タービュランス ベルトサイン シートベルト', arrDelay: '遅延 到着遅れ', holding: 'ホールディング 待機',
   nearLimit: 'マージナル ミニマム 視界 横風', ga: 'ゴーアラウンド ミストアプローチ 着陸やり直し',
   divert: 'ダイバート ダイバージョン 引き返し 目的地変更', thunder: 'ブロックイン スポット 駐機場',
-  svcLimited: '機内サービス 飲み物', svcAdvance: '機内サービス 飲み物 悪天候 揺れ', gtbMech: 'GTB ランプリターン 故障', gtbOther: 'GTB ランプリターン', rto: '離陸中止 バードストライク', lowpass: 'LOW PASS タイヤ ギア 脚',
+  svcLimited: '機内サービス 飲み物', svcAdvance: '機内サービス 飲み物 悪天候 揺れ', svcInflight: '機内サービス 飲み物 中断 再開 揺れ', gtbMech: 'GTB ランプリターン 故障', gtbOther: 'GTB ランプリターン', rto: '離陸中止 バードストライク', lowpass: 'LOW PASS タイヤ ギア 脚',
   rebook: '台風 欠航 振替 振り替え 座席 お席 満席 機材変更 お詫び 謝罪 迷惑',
 };
 let query = '';

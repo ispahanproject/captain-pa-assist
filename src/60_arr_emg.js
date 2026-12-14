@@ -125,8 +125,9 @@ SITS.push({
         : 'We know that many of you have had to change your plans, and some of you may have been worried about your travel.',
       `We sincerely apologize for the inconvenience this ${past ? 'caused' : 'has caused'}.`,
       'We also thank you for your understanding and cooperation with our safe operation.');
-    // 英語は訳(点線)。到着後は本文の段に入れて、降機の搭乗御礼の前に来るようにする
-    return past ? { ja: [], en: [], parts: [{ s: 'main', ja, en: FX(en) }] } : { ja: [ja], en: [FX(en)] };
+    // 英語は訳(点線)。到着後は本文の段に入れて、降機の搭乗御礼の前に来るようにする。
+    // 上空も本文の段(上空での挨拶の現在の位置のすぐ後。航路上の天候・到着予定より前)
+    return past || x.t === 'air' ? { ja: [], en: [], parts: [{ s: 'main', ja, en: FX(en) }] } : { ja: [ja], en: [FX(en)] };
   },
 });
 

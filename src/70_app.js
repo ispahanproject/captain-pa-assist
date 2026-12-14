@@ -324,7 +324,7 @@ function deletePreset(i) {
 /* ---------- 状況の検索(全タイミングから探す) ---------- */
 // ラベル・グループ・選択肢のほか、言い換えでも見つかるようにする
 const KEYWORDS = {
-  boarding: 'ファーウェル 挨拶 出発準備', welcome: 'ウェルカム 挨拶 見どころ 景色', deplaneThanks: '降機 お礼 挨拶',
+  boarding: 'ファーウェル 挨拶 出発準備', welcome: 'ウェルカム 挨拶 見どころ 景色 到着予定時刻 到着時刻 ETA', deplaneThanks: '降機 お礼 挨拶',
   flow: 'フロー 出発制限 離陸時刻 EDCT CTOT スロット', delay: '遅延 遅れ', tkoffDelay: '離陸待ち 順番 バードストライク',
   turb: 'タービュランス ベルトサイン シートベルト', arrDelay: '遅延 到着遅れ', holding: 'ホールディング 待機',
   nearLimit: 'マージナル ミニマム 視界 横風', ga: 'ゴーアラウンド ミストアプローチ 着陸やり直し',
@@ -605,7 +605,7 @@ function paintChecks() {
 }
 
 // 並べ替え:ブロック(日本語と英語の組)ごとに ↑↓ で入れ替える。冒頭と締めは固定
-const SEC_LABEL = { main: '本文', delay: '遅れの理由', time: '飛行時間', wx: '気象情報', route: '航路上の天候', belt: 'ベルト', svc: 'サービス', close: '締め', extra: '追加' };
+const SEC_LABEL = { main: '本文', delay: '遅れの理由', time: '飛行時間・到着時刻', wx: '気象情報', route: '航路上の天候', belt: 'ベルト', svc: 'サービス', close: '締め', extra: '追加' };
 const plain = p => p.replace(FXRE, '$1').replace(/⟦(.*?)⟧/g, '$1');
 function paintOrder() {
   const box = $('#orderPanel');

@@ -161,12 +161,16 @@ function compose(tm) {
     else if (blocks.some(o => o.ja.join() === b.ja.join() && o.en.join() === b.en.join())) return;
     blocks.push(b);
   };
+  // 到着時刻を本文で伝える状況(etaSaid:到着の遅れで時刻を入れたとき・上空待機・引き返し/ダイバート)と一緒のときは、
+  // 挨拶の状況の到着予定時刻(時刻の段)を入れない。時刻が二重になったり、食い違ったりしないように
+  const etaSaid = ids.some(id => sit(id).etaSaid && sit(id).etaSaid(vals(id)));
   ids.forEach(id => {
-    const r = situationBlocks(sit(id), vals(id), tm);
-    r.blocks.forEach(add);
+    const s = sit(id), r = situationBlocks(s, vals(id), tm);
+    r.blocks.forEach(b => { if (!(etaSaid && s.greet && b.sec === 'time')) add(b); });
     r.closes.forEach(c => { cl[c.g] = c; });
   });
-  blocks.sort((a, b) => SECTION_ORDER.indexOf(a.sec) - SECTION_ORDER.indexOf(b.sec));
+  const SO = sectionOrder(tm);
+  blocks.sort((a, b) => SO.indexOf(a.sec) - SO.indexOf(b.sec));
   blocks = mergeReady(blocks);
   const ex = S.extra[tm] || {};
   if (ok(ex.xJa) || ok(ex.xEn)) add({ sec: 'extra', key: 'extra', ja: [ex.xJa].filter(ok), en: [ex.xEn].filter(ok) });

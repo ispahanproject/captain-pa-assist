@@ -10,7 +10,8 @@ function lmPick(v) {                   // 見どころの選択 → { nj, ne, it
 
 SITS.push({
   id: 'welcome', t: ['air'], g: '挨拶', label: '上空での挨拶', src: '2.3.2.4.2.1〜.2', greet: true,
-  defaults: { kind: 'full', side: '', lmR: '', lmI: '', color: true, route: 'good', condAct: 'ret', lobby: true },
+  defaults: { kind: 'full', etaOn: 'on', wxOn: 'on', side: '', lmR: '', lmI: '', color: true, route: 'good', condAct: 'ret', lobby: true },
+  // 入力欄はアナウンスの順:現在の位置・高度 → 航路上の天候 → 到着予定時刻 → 現地の天候
   fields: [
     { k: 'kind', t: 'seg', label: '種類', opts: [['full', '通常版'], ['simple', '簡易版(早朝・深夜・短距離)']] },
     { k: 'pos', t: 'text2', label: '現在の場所(任意)', ph: ['例:静岡県浜松市', 'e.g. Hamamatsu, Shizuoka'], show: v => v.kind !== 'simple' },
@@ -18,16 +19,25 @@ SITS.push({
     { k: 'side', t: 'seg', label: '見どころ', opts: [['', 'なし'], ['right', '右側'], ['left', '左側']], show: v => v.kind !== 'simple' },
     { k: 'lm', t: 'landmark', label: '見えるもの', show: v => v.kind !== 'simple' && !!v.side },
     { k: 'color', t: 'chk', label: '彩りを添える一言(標高など)を入れる', show: v => v.kind !== 'simple' && !!v.side && v.lmI !== '__' && v.lmI !== '' },
-    { k: 'eta', t: 'time', label: '到着予定時刻(任意・追加)', show: v => v.kind !== 'simple' },
-    { t: 'row', show: v => v.kind !== 'simple', items: [{ k: 'dwx', t: 'sel', label: '目的地の天候(任意・追加)', opts: WX_OPTS }, { k: 'dtemp', t: 'num', label: '気温', unit: '℃', neg: true }] },
     { k: 'route', t: 'seg', label: '航路上の天候', opts: [['', '記載なし'], ['good', '概ね良好'], ['bumpy', '多少気流が不安定']], show: v => v.kind !== 'simple' },
+    // 到着予定時刻は通常版・簡易版とも入れる。時刻が空欄なら〔時刻〕として入り、読むときに補う
+    { t: 'row', items: [
+      { k: 'etaOn', t: 'seg', label: '到着予定時刻', opts: [['on', '入れる'], ['off', '入れない']] },
+      { k: 'eta', t: 'time', label: '時刻(空欄なら読むときに補う)', show: v => v.etaOn !== 'off' },
+    ] },
+    // 現地の天候(通常版)。選んでいない・空欄のところは〔天候〕〔気温〕として入り、読むときに補う
+    { k: 'wxOn', t: 'seg', label: '現地の天候', opts: [['on', '入れる'], ['off', '入れない']], show: v => v.kind !== 'simple' },
+    { t: 'row', show: v => v.kind !== 'simple' && v.wxOn !== 'off', items: [{ k: 'dwx', t: 'sel', label: '天候', opts: WX_OPTS }, { k: 'dtemp', t: 'num', label: '気温', unit: '℃', neg: true }] },
     { k: 'cond', t: 'chk', label: '条件付き運航の案内を入れる', show: v => v.kind !== 'simple' },
     { k: 'condAct', t: 'seg', label: '基準を満たさない場合', opts: [['ret', '引き返し'], ['div', '他の空港への目的地変更']], show: v => v.kind !== 'simple' && v.cond },
     { k: 'lobby', t: 'chk', label: '「出発ロビーでもご案内させていただきましたように」を入れる', show: v => v.kind !== 'simple' && v.cond },
   ],
   notes: ['簡易版:早朝や深夜、また短いフライトでは、タイミングを工夫してシンプルなご挨拶をすることでも、お客さまに感謝の意を示すことができます。', '修学旅行生へのアナウンスは積極的に。ただし学校名を入れるかどうかは、先任客室乗務員に確認(客室本部が学校側と事前確認済み)。', '「ちょうど」と「頃」、「約」と「ぐらい」を重ねない(例:「午後4時前後の予定です」「約15分」)。'],
   build(v, x) {
-    if (v.kind === 'simple') return { ja: [], en: [], close: [{ g: 'enjoy', ja: 'どうぞごゆっくりお過ごしください。', en: 'We wish you a pleasant flight.' }, CL.thanks] };
+    // 到着予定時刻(時刻の段。到着の遅れ・上空待機などで到着時刻を別に伝えるときは compose で外す)
+    const eta = v.etaOn !== 'off' && { s: 'time',
+      ja: FX(`${x.d.ja}には、${LTJ()}${jt(v.eta)}頃の到着を予定しております。`), en: FX(`We expect to arrive at ${x.d.en} at around ${et(v.eta)}${LTE()}.`) };
+    if (v.kind === 'simple') return { ja: [], en: [], parts: [eta].filter(Boolean), close: [{ g: 'enjoy', ja: 'どうぞごゆっくりお過ごしください。', en: 'We wish you a pleasant flight.' }, CL.thanks] };
     const ja = [], en = [];
     const L = v.side ? lmPick(v) : null, sj = v.side === 'right' ? '右' : '左';
     const ft = has(v.alt) ? +v.alt : null;
@@ -37,13 +47,13 @@ SITS.push({
       en.push(E((has(v.posEn) || ft) && `We are flying${has(v.posEn) ? ' over ' + v.posEn : ''}${ft ? ` at an altitude of ${ft.toLocaleString('en-US')} feet, or ${meters(ft)} meters` : ''}.`, L && FX(`You can now see ${L.ne} on your ${v.side}.`, 'Just you can see ___ on your right / left.')));
       if (L && L.item && v.color) { const s = lmSentence(L.item); ja.push(FX(s.ja, '(地域別の見どころの資料から作成)')); en.push(FX(s.en, '(地域別の見どころの資料から作成)')); }
     }
-    // 到着予定 → 気象情報(目的地の天候・航路上の天候・条件付き運航) → ベルト着用のお願い の段へ
-    const W = destWeather(v, x.d, false), RB = routeAndBelt(v), ret = v.condAct !== 'div';
+    // 航路上の天候 → ベルト着用のお願い → 到着予定 → 現地の天候(・条件付き運航)の段へ(上空の段の順は SECTION_ORDER_TM)
+    const W = v.wxOn !== 'off' && destWeather(v, x.d, true), RB = routeAndBelt(v), ret = v.condAct !== 'div';
     const parts = [
-      { s: 'time', ja: has(v.eta) && FX(`${x.d.ja}には、${LTJ()}${jt(v.eta)}頃の到着を予定しております。`), en: has(v.eta) && FX(`We expect to arrive at ${x.d.en} at around ${et(v.eta)}${LTE()}.`) },
+      eta,
       { s: 'wx', ja: W && FX(W.ja), en: W && FX(W.en) },
       { s: 'route', ...RB.route },
-    ];
+    ].filter(Boolean);
     if (v.cond) parts.push({ s: 'wx',
       ja: J(v.lobby && '出発ロビーでもご案内させていただきましたように、', `この便の到着予定時刻における目的地${x.d.ja}の天候が、着陸に関する安全基準値を下回る可能性がございます。`, `着陸時に安全基準が満たされない場合、やむを得ず${ret ? '引き返し' : '他の空港への目的地変更'}を行う場合があります。`, '予めご了承ください。'),
       en: E(`${v.lobby ? 'As previously announced in the departure lobby, the' : 'The'} weather conditions at ${x.d.en} may not satisfy our safe landing limitations.`, `If the weather conditions do not meet our safety standards, we may have to ${ret ? FX('return to ' + x.o.en, 'return back') : FX('divert to another airport', 'change our destination to the other airport')}.`, FX('We ask for your understanding.', 'We ask for your understanding on this situation.')) });
@@ -53,7 +63,7 @@ SITS.push({
 });
 
 SITS.push({
-  id: 'turb', sec: 'wx', t: ['air'], g: '揺れ', label: '揺れ(ベルトサイン)', src: '2.3.2.4.5.1',
+  id: 'turb', sec: 'route', t: ['air'], g: '揺れ', label: '揺れ(ベルトサイン)', src: '2.3.2.4.5.1',
   defaults: { st: 'pred', cause: 'wind', crew: true, safe: true },
   fields: [
     { k: 'st', t: 'seg', label: '状況', opts: [['pred', '予測できる揺れ'], ['sudden', '突然の揺れ'], ['after', '揺れる空域を通過後']] },
@@ -150,6 +160,7 @@ SITS.push({
 
 SITS.push({
   id: 'arrDelay', sec: 'delay', t: ['air'], g: '遅れ・待機', label: '到着の遅れ', src: '文例なし(作成)',
+  etaSaid: v => has(v.eta),   // 時刻を入れたときは本文で到着時刻を伝える(上空での挨拶の到着予定時刻は入れない)
   defaults: { r: 'dep' },
   fields: [
     { k: 'r', t: 'sel', label: '理由', opts: optsOf(ARRD_R) },
@@ -161,7 +172,9 @@ SITS.push({
     const r = opt(ARRD_R, v.r);
     return {
       ja: [FX(J(pickJa(r, v, x), `、${x.d.ja}への到着は定刻より${or(v.min, '〇')}分程遅れ`, has(v.eta) ? `、${LTJ()}${jt(v.eta)}頃となる見込みです。` : 'る見込みです。'))],
-      en: [FX(`${pickEn(r, v, x)}, we expect to arrive at ${x.d.en} about ${or(v.min, '__')} minutes behind schedule${has(v.eta) ? `, at around ${et(v.eta)}${LTE()}` : ''}.`)],
+      // 時刻がないときは、続く上空での挨拶の到着予定時刻(We expect to arrive…)と言い方が重ならないようにする
+      en: [FX(has(v.eta) ? `${pickEn(r, v, x)}, we expect to arrive at ${x.d.en} about ${or(v.min, '__')} minutes behind schedule, at around ${et(v.eta)}${LTE()}.`
+        : `${pickEn(r, v, x)}, our arrival at ${x.d.en} will be delayed by about ${or(v.min, '__')} minutes.`)],
       close: [{ g: 'sorry', ja: FX('お急ぎのところ、ご迷惑をおかけして申し訳ございません。'), en: FX('We apologize for the inconvenience.') }],
     };
   },

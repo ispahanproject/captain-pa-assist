@@ -42,6 +42,7 @@ const HOLD_R = [
 ];
 SITS.push({
   id: 'holding', sec: 'delay', t: ['air'], g: '遅れ・待機', label: '上空待機(HOLDING)', src: 'いつもの文例',
+  etaSaid: () => true,   // 到着時刻は本文で伝える(上空での挨拶の到着予定時刻は入れない)
   defaults: { r: 'bird', safe: true, eta: 'tbd' },
   fields: [
     { k: 'r', t: 'sel', label: '理由', opts: optsOf(HOLD_R) },
@@ -168,6 +169,7 @@ const DIV_WX = [
 ];
 SITS.push({
   id: 'divert', t: ['air'], g: '引き返し・ダイバート', label: '引き返し・ダイバート', src: '2.3.2.4.5.5',
+  etaSaid: () => true,   // 行き先が変わるので、上空での挨拶の到着予定時刻は入れない
   defaults: { kind: 'wx', act: 'div', mr: 'eng', wr: 'wx', safe: true, act3: 'div', order: true },
   fields: [
     { k: 'kind', t: 'seg', label: '理由の種類', opts: [['mech', '機材関連'], ['wx', '天候・閉鎖・カーフュー'], ['med', '急病人'], ['unruly', '安全阻害行為']] },

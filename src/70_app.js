@@ -330,6 +330,7 @@ const KEYWORDS = {
   nearLimit: 'マージナル ミニマム 視界 横風', ga: 'ゴーアラウンド ミストアプローチ 着陸やり直し',
   divert: 'ダイバート ダイバージョン 引き返し 目的地変更', thunder: 'ブロックイン スポット 駐機場',
   svcLimited: '機内サービス 飲み物', svcAdvance: '機内サービス 飲み物 悪天候 揺れ', svcInflight: '機内サービス 飲み物 中断 再開 揺れ', gtbMech: 'GTB ランプリターン 故障', gtbOther: 'GTB ランプリターン', rto: '離陸中止 バードストライク', lowpass: 'LOW PASS タイヤ ギア 脚',
+  unruly: '安全阻害 迷惑行為 指示に従わない 抑止 警告 禁止命令 罰金 降機 引き返し 走行中 臨時着陸 緊急着陸 暴言 暴力 泥酔 喫煙 GTB',
   rebook: '台風 欠航 振替 振り替え 座席 お席 満席 機材変更 お詫び 謝罪 迷惑',
 };
 let query = '';

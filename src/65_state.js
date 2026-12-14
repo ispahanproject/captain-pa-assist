@@ -163,7 +163,7 @@ function compose(tm) {
   };
   // 到着時刻を本文で伝える状況(etaSaid:到着の遅れで時刻を入れたとき・上空待機・引き返し/ダイバート)と一緒のときは、
   // 挨拶の状況の到着予定時刻(時刻の段)を入れない。時刻が二重になったり、食い違ったりしないように
-  const etaSaid = ids.some(id => sit(id).etaSaid && sit(id).etaSaid(vals(id)));
+  const etaSaid = tm === 'air' && ids.some(id => sit(id).etaSaid && sit(id).etaSaid(vals(id)));
   ids.forEach(id => {
     const s = sit(id), r = situationBlocks(s, vals(id), tm);
     r.blocks.forEach(b => { if (!(etaSaid && s.greet && b.sec === 'time')) add(b); });

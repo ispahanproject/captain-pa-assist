@@ -35,6 +35,9 @@ if (S.v.deplaneThanks && S.v.deplaneThanks.arrv === undefined && S.v.deplaneThan
 if (S.v.svcInflight && ['pause', 'resume'].includes(S.v.svcInflight.svc)) S.v.svcInflight.svc = 'stop';
 if (S.v.svcInflight && ['now', 'ahead'].includes(S.v.svcInflight.cause)) delete S.v.svcInflight.cause;
 if (S.v.svcInflight && ['wind', 'cb'].includes(S.v.svcInflight.w)) S.v.svcInflight.w = 'unstable';   // なくした選択肢(強い風・積乱雲)
+// 出発前の安全阻害行為の抑止は、機長の文(走行中)を標準(warn)にした。前の版の「抑止(走行中)」(taxi)を引き継ぐ
+// (前の版の warn=駐機場で は、そのまま走行中になる)
+if (S.v.unruly && S.v.unruly.stPre === 'taxi') S.v.unruly.stPre = 'warn';
 function vals(id) {
   if (!S.v[id]) S.v[id] = JSON.parse(JSON.stringify(sit(id).defaults || {}));
   return S.v[id];

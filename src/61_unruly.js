@@ -1,6 +1,6 @@
 /* =====================================================================
    安全阻害行為(抑止・引き返しなど)。段階ごとのアナウンスを1か所にまとめた状況
-   抑止(走行中)はいつもの文例(機長の文)。従っていただけない場合は駐機場へ引き返すことを予告する(英語は作成)。
+   抑止(走行中)はいつもの文例(機長の文)で、出発前の標準(キーは warn)。従っていただけない場合は駐機場へ引き返すことを予告する(英語は作成)。
    上空の抑止(指示に従わない方がいる)は走行中と同じ形で、出発地への引き返し・緊急着陸の可能性を伝える(その部分は作成・点線)。
    抑止(駐機場で)と全体への注意(予防)はハンドブックに文例がないため作成(点線)。最初の1文だけはハンドブックの安全阻害行為等の文。
    毅然と対応しつつ、表現は穏やかに(機長の方針)。罰金の額や「命じる」「拘束」のような強い言葉は使わない。
@@ -17,7 +17,8 @@ const UNR_ACTS = [
   ['device', '電子機器の使用', '使用が制限されている電子機器の使用', 'using restricted electronic devices'],
   ['door', '非常口・ドアの操作', '非常口やドアの操作', 'tampering with the doors or emergency exits'],
 ];
-const UNR_PRE = [['warn', '抑止(駐機場で)'], ['taxi', '抑止(走行中)'], ['delay', '出発の遅れ'], ['gtb', '駐機場への引き返し'], ['redep', '降機後の再出発']];
+// 出発前の抑止は機長の文(走行中)が標準。前の版の taxi は 65_state.js で warn に引き継ぐ
+const UNR_PRE = [['warn', '抑止(走行中)'], ['gate', '抑止(駐機場で)'], ['delay', '出発の遅れ'], ['gtb', '駐機場への引き返し'], ['redep', '降機後の再出発']];
 const UNR_AIR = [['warn', '抑止(警告)'], ['div', '引き返し・臨時着陸']];
 // 上空の抑止で予告する対応 [key, ラベル, 日本語, 英語](「〜も含め、必要な対応をとらせていただきます」に入る)
 const UNR_AIR_ACT = [
@@ -29,6 +30,8 @@ const UNR_AIR_ACT = [
 const UNR_CLOSE = { g: 'understand', ja: '皆さまには大変ご心配をおかけいたしますが、安全運航へのご理解とご協力をお願いいたします。', en: FX('We apologize for any concern this may cause and ask for your understanding and cooperation.') };
 // 今の段階(画面の入力欄の表示用。文の組み立てでは build の x.t を使う)
 const unrStage = v => (S.tm === 'air' ? v.stAir : S.tm === 'pre' ? v.stPre : '');
+// 言い方(指示に従わない方がいる・全体への注意)を選べる抑止:出発前の駐機場で・上空
+const unrWarn = v => (S.tm === 'air' ? v.stAir === 'warn' : S.tm === 'pre' && v.stPre === 'gate');
 // 上空の抑止で、指示に従わない方がいるとき(走行中と同じ形の文。例の行為・対応の文の入力欄は使わない)
 const unrAirOne = v => S.tm === 'air' && v.stAir === 'warn' && v.who !== 'all';
 SITS.push({
@@ -40,12 +43,12 @@ SITS.push({
   fields: [
     { k: 'stPre', t: 'seg', label: '内容', opts: UNR_PRE, show: () => S.tm === 'pre' },
     { k: 'stAir', t: 'seg', label: '内容', opts: UNR_AIR, show: () => S.tm === 'air' },
-    // 抑止(警告)
-    { k: 'who', t: 'seg', label: '言い方', opts: [['one', '指示に従わない方がいる'], ['all', '全体への注意(予防)']], show: v => unrStage(v) === 'warn' },
+    // 抑止(駐機場で・上空)
+    { k: 'who', t: 'seg', label: '言い方', opts: [['one', '指示に従わない方がいる'], ['all', '全体への注意(予防)']], show: unrWarn },
     { k: 'airAct', t: 'seg', label: '予告する対応', opts: optsOf(UNR_AIR_ACT), show: unrAirOne },
-    { k: 'acts', t: 'chips', label: '例として挙げる行為(任意)', opts: optsOf(UNR_ACTS), show: v => unrStage(v) === 'warn' && !unrAirOne(v) },
-    { k: 'law', t: 'chk', label: '「法律に基づき、機長として必要な対応を」を入れる', show: v => unrStage(v) === 'warn' && !unrAirOne(v) },
-    { k: 'measure', t: 'chk', label: '「場合によっては、飛行機から降りていただく(上空:安全確保の措置)」を入れる', show: v => unrStage(v) === 'warn' && !unrAirOne(v) },
+    { k: 'acts', t: 'chips', label: '例として挙げる行為(任意)', opts: optsOf(UNR_ACTS), show: v => unrWarn(v) && !unrAirOne(v) },
+    { k: 'law', t: 'chk', label: '「法律に基づき、機長として必要な対応を」を入れる', show: v => unrWarn(v) && !unrAirOne(v) },
+    { k: 'measure', t: 'chk', label: '「場合によっては、飛行機から降りていただく(上空:安全確保の措置)」を入れる', show: v => unrWarn(v) && !unrAirOne(v) },
     // 出発の遅れ・降機後の再出発
     { k: 'verb', t: 'seg', label: '言い方', opts: [['late', '出発が遅れております'], ['hold', '出発を見合わせております']], show: v => unrStage(v) === 'delay' },
     { k: 'depMin', t: 'num', label: '出発までの見込み', unit: '分', show: v => ['delay', 'redep'].includes(unrStage(v)) },
@@ -58,7 +61,7 @@ SITS.push({
     { k: 'order', t: 'chk', label: '「機内の秩序が守れないと判断いたしました」を入れる', show: v => unrStage(v) === 'div' || (unrStage(v) === 'gtb' && v.gtbStyle !== 'short') },
   ],
   notes: [
-    '抑止(走行中)はいつもの文例です。従っていただけない場合は駐機場へ引き返すことを予告します。',
+    '出発前の抑止は、いつもの文例の「抑止(走行中)」が標準です。従っていただけない場合は駐機場へ引き返すことを予告します。',
     '上空の抑止(指示に従わない方がいる)は走行中と同じ形で、出発地への引き返し・緊急着陸の可能性を伝えます(その部分は作成・点線)。実際に引き返す・着陸するときは「引き返し・臨時着陸」の文を使います。',
     '抑止(駐機場で)と全体への注意(予防)はハンドブックに文例がないため作成しています(点線)。毅然と対応しつつ、表現は穏やかにしています。機長の対応・措置の言い方は、社内規定と照らして確認してください。',
     '出発の遅れ・駐機場への引き返し・降機後の再出発・上空の引き返し/臨時着陸・到着後の再出発は、ハンドブックの文例です(それぞれの状況の選択肢と同じ文)。',
@@ -75,8 +78,8 @@ SITS.push({
     if (st === 'redep') return sit('restart').build({ r: 'unruly', min: v.depMin }, x);
     if (st === 'gtb') return v.gtbStyle === 'short' ? sit('gtbOther').build({ r: 'unruly' }, x) : sit('divert').build({ kind: 'unruly', act3: 'term', order: v.order }, x);
     if (st === 'div') return sit('divert').build({ kind: 'unruly', act3: v.act3, alt: v.alt, altJa: v.altJa, altEn: v.altEn, min: v.arrMin, order: v.order }, x);
-    // 抑止(走行中):いつもの文例。2文目はハンドブックの安全阻害行為等の文の頭に「現在」を付けたもの
-    if (st === 'taxi') return {
+    // 抑止(走行中):いつもの文例。2文目はハンドブックの安全阻害行為等の文の頭に「現在」を付けたもの(taxi は前の版のキー)
+    if (x.t === 'pre' && (st === 'warn' || st === 'taxi')) return {
       ja: [J('当機は離陸に向けて滑走路まで走行しておりましたが、',
         '現在この飛行機内に、法律に基づいた安全に関する指示に従っていただけない方がいらっしゃいます。',
         '航空法に基づく乗務員の指示に従っていただけない場合には、駐機場へ引き返し、必要な対応をとらせていただきます。')],
